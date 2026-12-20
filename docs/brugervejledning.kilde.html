@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brugervejledning: vandflow med ESP32-S3</title>
+<style>
+  body { font-family: system-ui, sans-serif; line-height: 1.55; max-width: 46rem; margin: 0 auto; padding: 1rem; color: #1c2a33; background: #fff; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; margin-top: 2.2rem; border-top: 1px solid #cfd8dc; padding-top: 1rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #cfd8dc; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+  th { background: #eef2f4; }
+  figure { margin: 1rem 0; } figcaption { font-size: .92rem; color: #45565f; margin-top: .4rem; }
+  pre.mermaid { background: #f6f8f9; padding: .6rem; overflow-x: auto; font-size: .85rem; }
+  .aaben { background: #fff4e0; padding: 0 .25rem; }
+  code { background: #eef2f4; padding: 0 .2rem; overflow-wrap: anywhere; }
+  td, th { overflow-wrap: break-word; hyphens: auto; } table { table-layout: fixed; } table.trin th:first-child { width: 2.6rem; }
+  details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (prefers-color-scheme: dark) { body { background: #12181c; color: #e4eaed; } th, pre.mermaid, code { background: #1f2a30; } figcaption { color: #a9b8c0; } .aaben { background: #5a4310; } }
+</style>
+</head>
+<body>
+
+<h1>Brugervejledning: måling af vandflow med ESP32-S3</h1>
+<p>Vejledningen viser målet, vejen dertil og det, du kan gøre i en chat. Status 2026-12-20: der er ingen
+kode endnu. Et punkt mærket <span class="aaben">åbent</span> er ikke afgjort. Du afgør de åbne punkter i chatten,
+ét ad gangen, når chatten spørger. Et åbent punkt bliver ved med at være åbent, indtil du har svaret.</p>
+<p>Tegningerne er skrevet som tekst (Mermaid). Siden henter tegneprogrammet fra internettet. Uden internet står tegningerne som tekst, der stadig kan læses.</p>
+
+<h2 id="maal">1. Målet</h2>
+<p>Boardet måler på vandet fra vandværket til huset. Det ved, hvornår vandet løber, og hvor længe. Løber
+vandet for længe, sender boardet en mail. Du ser målingerne på en lille webside på husets wifi.</p>
+<figure>
+<pre class="mermaid">
+flowchart TD
+  V[Vand fra vandværket] --> F[Flowmåler]
+  F -- pulser --> B[ESP32-S3-board<br>overvågning og alarm]
+  B -- husets wifi --> W[Webside på boardet]
+  W --> PC[Pc]
+  W --> T[iPhone]
+  B -- ved alarm --> M[Mail til dig]
+</pre>
+<figcaption>Figur 1. Systemets dele, når det er færdigt. En pil viser, hvor et signal eller en besked går
+hen. Overvågningen ligger på boardet og kører hele tiden, også når ingen har websiden åben.</figcaption>
+</figure>
+
+<h2 id="alarm">2. Sådan virker overvågningen</h2>
+<figure>
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> Stille
+  Stille --> Loeber: vandet begynder at løbe
+  Loeber --> Stille: vandet stopper
+  Loeber --> Alarm: vandet har løbet længere end grænsen
+  Alarm --> Stille: vandet stopper
+  note right of Alarm: boardet sender en mail
+</pre>
+<figcaption>Figur 2. De tre tilstande i overvågningen. "Stille": vandet løber ikke. "Loeber": vandet løber.
+"Alarm": vandet har løbet længere end grænsen. En periode er én gang, vandet løber, med start, stop og
+varighed. Perioden gemmes, når vandet stopper. Grænsen er et antal minutter, som du vælger (<span class="aaben">åbent</span>).</figcaption>
+</figure>
+
+<h2 id="vej">3. Vejen til målet</h2>
+<figure>
+<pre class="mermaid">
+flowchart TD
+  S1[1. Start en ny chat med START-I-CHAT.md] --> S2[2. Svar på chattens seks spørgsmål]
+  S2 --> S3[3. Chatten skriver filerne til boardet]
+  S3 --> S4[4. Læg filerne i mappen på computeren]
+  S4 --> S5[5. Forbind flowmåleren til boardet]
+  S5 --> S6[6. Læg koden på boardet gennem USB]
+  S6 --> S7[7. Åbn websiden på husets wifi]
+  S7 --> S8[8. Prøv alarmen: lad vandet løbe længere end grænsen]
+  S8 --> S9[9. Mailen er kommet: sæt grænsen til det rigtige tal]
+  S6 -- fejl --> S3
+  S8 -- ingen mail --> S3
+</pre>
+<figcaption>Figur 3. De ni trin fra i dag til et system, der virker. De to pile tilbage til trin 3 viser,
+hvad du gør ved en fejl: du giver fejlen til chatten, og den retter filerne.</figcaption>
+</figure>
+<table class="trin">
+<tr><th>Trin</th><th>Hvad du gør</th><th>Hvad du skal have klar</th></tr>
+<tr><td>1</td><td>Kopiér hele teksten fra <code>START-I-CHAT.md</code> ind som første besked.</td><td>Filen ligger øverst i mappen <code>esp32-s3-water-flow-monitor</code>.</td></tr>
+<tr><td>2</td><td>Svar på ét spørgsmål ad gangen.</td><td>Et foto af flowmåleren og et foto af boardet.</td></tr>
+<tr><td>3</td><td>Bed om hele filer med deres sti i mappen.</td><td>Intet.</td></tr>
+<tr><td>4</td><td>Gem hver fil under den sti, chatten skriver.</td><td>Computeren med mappen.</td></tr>
+<tr><td>5</td><td>Følg <code>docs/ledninger.md</code>, når chatten har skrevet den. Det gælder kun de elektriske ledninger. Sidder flowmåleren ikke på vandrøret endnu, monterer en autoriseret vvs-installatør den først.</td><td>Flowmåleren, boardet, ledninger.</td></tr>
+<tr><td>6</td><td>Skriv wifi-navnet, wifi-adgangskoden og mailkontoens adgangskode i <code>firmware/include/secrets.h</code>. Skriv aldrig adgangskoderne i chatten. Læg koden på boardet.</td><td>USB-kabel. Udviklingsværktøjet: PlatformIO er anbefalet (<span class="aaben">åbent</span>).</td></tr>
+<tr><td>7</td><td>Åbn boardets adresse i en browser. På iPhone: læg siden på hjemmeskærmen.</td><td>Boardets adresse. Hvor du læser den, er ikke bygget endnu; chatten skriver det sammen med koden.</td></tr>
+<tr><td>8</td><td>Sæt grænsen kort, for eksempel to minutter, mens du prøver. Hvor grænsen sættes, er ikke bygget endnu; chatten skriver det sammen med koden.</td><td>En vandhane.</td></tr>
+<tr><td>9</td><td>Sæt grænsen til det rigtige tal. Målet er nået.</td><td>Intet.</td></tr>
+</table>
+
+<h2 id="chat">4. Det, du kan gøre i en chat</h2>
+<p>En chat ser kun det, du giver den. Den ser ikke mappen og ikke boardet. Du er leddet mellem chatten
+og computeren.</p>
+<figure>
+<pre class="mermaid">
+sequenceDiagram
+  participant J as Dig
+  participant C as Chatten
+  participant M as Mappen på computeren
+  participant B as Boardet
+  J->>C: START-I-CHAT.md, fotos, svar
+  C->>J: hele filer med sti
+  J->>M: gemmer filerne
+  M->>B: koden lægges på boardet gennem USB
+  B->>J: websiden, eller en fejltekst
+  J->>C: fejlteksten, kopieret ind
+  C->>J: rettede filer
+  C->>J: til sidst: liste over afgørelser og filer
+  J->>M: listen i docs/afgoerelser-fra-chat.md
+</pre>
+<figcaption>Figur 4. Hvem der giver hvad til hvem, oppefra og ned i tid. Hver pil er noget, der flyttes: en
+tekst, et foto eller en fil. Chatten har ingen pil til mappen eller boardet; alt går gennem dig.</figcaption>
+</figure>
+<table>
+<tr><th>En chat kan</th><th>En chat kan ikke</th><th>Derfor gør du dette</th></tr>
+<tr><td>Læse tekst, du sætter ind.</td><td>Se mappen på computeren.</td><td>Sæt <code>START-I-CHAT.md</code> ind. Sæt en fil ind, når chatten beder om den.</td></tr>
+<tr><td>Se et foto.</td><td>Se flowmåleren og boardet selv.</td><td>Tag fotos af påskrifter og ledninger.</td></tr>
+<tr><td>Skrive en hel fil.</td><td>Gemme filen på computeren.</td><td>Kopiér filen, og gem den under stien.</td></tr>
+<tr><td>Forklare en fejl ud fra fejlteksten.</td><td>Køre koden eller lægge den på boardet.</td><td>Kopiér hele fejlteksten ind i chatten.</td></tr>
+<tr><td>Huske det, der står i den samme chat.</td><td>Huske noget i en ny chat.</td><td>Bed til sidst om listen over afgørelser. Gem den i <code>docs/afgoerelser-fra-chat.md</code>.</td></tr>
+</table>
+<p><strong>En ny chat senere.</strong> Sæt først <code>START-I-CHAT.md</code> ind. Sæt derefter indholdet af
+<code>docs/afgoerelser-fra-chat.md</code> ind. Så ved den nye chat det samme som den gamle.</p>
+
+<h2 id="valg">5. Dine valg</h2>
+<table>
+<tr><th>Valg</th><th>Status</th></tr>
+<tr><td>Overvågningen ligger på boardet.</td><td>Afgjort 2026-12-20.</td></tr>
+<tr><td>Advarslen kommer som mail.</td><td>Afgjort 2026-12-20.</td></tr>
+<tr><td>Websiden vises af boardet, lokalt på husets wifi.</td><td>Afgjort 2026-12-20.</td></tr>
+<tr><td>Hvilken flowmåler, og hvad den måler i.</td><td><span class="aaben">Åbent</span>. Et foto er nok.</td></tr>
+<tr><td>Hvilket ESP32-S3-board.</td><td><span class="aaben">Åbent</span>. Et foto er nok.</td></tr>
+<tr><td>Grænsen for alarmen, i minutter.</td><td><span class="aaben">Åbent</span>.</td></tr>
+<tr><td>Mailadressen, og kontoen boardet sender fra.</td><td><span class="aaben">Åbent</span>. Anbefalet: en ny konto kun til dette.</td></tr>
+<tr><td>Hvor længe perioderne gemmes.</td><td><span class="aaben">Åbent</span>.</td></tr>
+<tr><td>Udviklingsværktøjet.</td><td><span class="aaben">Åbent</span>. Anbefalet: PlatformIO med Arduino-rammen.</td></tr>
+<tr><td>Bibliotekerne til måling og mail.</td><td><span class="aaben">Åbent</span>. De biblioteker, der er fundet indtil nu, står i <code>docs/biblioteker.md</code>.</td></tr>
+</table>
+<p>Ikke med i første udgave af systemet: sms, en rigtig app til telefonen og Streamlit. Streamlit er et
+Python-værktøj til websider. Streamlit med grafer over vandforbruget kan komme senere.</p>
+
+<h2 id="sikkerhed">6. Tre ting, der aldrig må ske</h2>
+<ul>
+<li>En adgangskode må kun stå i <code>firmware/include/secrets.h</code>. Sæt aldrig den fil ind i en chat, og
+læg den aldrig på GitHub.</li>
+<li>Systemet måler kun. Et indgreb i husets vandinstallation kræver en autoriseret vvs-installatør.</li>
+<li>Vandværkets egen måler må ikke åbnes eller ændres.</li>
+</ul>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral" });
+</script>
+</body>
+</html>
