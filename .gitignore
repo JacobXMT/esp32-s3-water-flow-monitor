@@ -1,0 +1,11 @@
+# Hemmeligheder: maa aldrig i git
+firmware/include/secrets.h
+.env
+*.key
+*.pem
+# Overdragelser mellem sessioner: kun lokalt
+handoffs/
+# Byggefiler
+.pio/
+.vscode/
+build/
